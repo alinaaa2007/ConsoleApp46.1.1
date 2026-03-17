@@ -8,27 +8,27 @@ namespace ConsoleApp46
         {
             Console.CursorVisible = false;
 
-            Console.Write("Введите имя героя: ");
+            Console.Write("Введите никнейм: ");
             string heroName = Console.ReadLine();
+            if (string.IsNullOrWhiteSpace(heroName)) heroName = " ";
+
             Person hero = new Person(100, heroName);
 
-            char[,] map = new char[25, 25];
-            Map.Array(map);
+            char[,] dungeon = new char[25, 25];
+            Map.Array(dungeon);
 
-            // Добавляем портал на карту
-            map[12, 12] = '0';
+            dungeon[10, 15] = '0'; 
 
-            // Добавляем кузницу на карту если уровень мира > 1
             if (Map.levelWorld > 1)
             {
-                map[8, 8] = (char)19;
+                dungeon[18, 5] = (char)19; // расположение кузницы
             }
 
             while (hero.HP > 0)
             {
                 Console.SetCursorPosition(0, 0);
 
-                Map.GetMap(map);
+                Map.GetMap(dungeon);
                 Person.GetCharacter(hero);
 
                 ConsoleKey key = Console.ReadKey().Key;
@@ -36,80 +36,101 @@ namespace ConsoleApp46
                 switch (key)
                 {
                     case ConsoleKey.UpArrow:
-
-                        if (Map.GetIvent(hero, map, -1, 0))
+                        if (Map.GetIvent(hero, dungeon, -1, 0))
                         {
-                            Map.UpArray(map);
+                            Map.UpArray(dungeon);
                         }
                         break;
 
                     case ConsoleKey.DownArrow:
-
-                        if (Map.GetIvent(hero, map, 1, 0))
+                        if (Map.GetIvent(hero, dungeon, 1, 0))
                         {
-                            Map.DownArray(map);
+                            Map.DownArray(dungeon);
                         }
                         break;
 
                     case ConsoleKey.LeftArrow:
-
-                        if (Map.GetIvent(hero, map, 0, -1))
+                        if (Map.GetIvent(hero, dungeon, 0, -1))
                         {
-                            Map.LeftArray(map);
+                            Map.LeftArray(dungeon);
                         }
                         break;
 
                     case ConsoleKey.RightArrow:
-
-                        if (Map.GetIvent(hero, map, 0, 1))
+                        if (Map.GetIvent(hero, dungeon, 0, 1))
                         {
-                            Map.RightArray(map);
+                            Map.RightArray(dungeon);
                         }
+                        break;
+
+                    case ConsoleKey.Escape:
+                        Console.ForegroundColor = ConsoleColor.Red;
+                        Console.ResetColor();
+                        hero.HP = 0;
                         break;
                 }
 
-                // После перемещения проверяем и обновляем портал и кузницу
-                int heroX = (map.GetLength(0) - 1) / 2;
-                int heroY = (map.GetLength(1) - 1) / 2;
+                int seekerX = (dungeon.GetLength(0) - 1) / 2;
+                int seekerY = (dungeon.GetLength(1) - 1) / 2;
 
-                // Если герой наступил на портал, создаем новый портал в другом месте
-                if (map[heroX, heroY] == '0')
+                // перемещение портала
+                if (dungeon[seekerX, seekerY] == '0')
                 {
-                    map[heroX, heroY] = '.';
+                    dungeon[seekerX, seekerY] = '.';
 
                     Random rnd = new Random();
-                    int newPortalX, newPortalY;
+                    int newGateX, newGateY;
                     do
                     {
-                        newPortalX = rnd.Next(0, map.GetLength(0));
-                        newPortalY = rnd.Next(0, map.GetLength(1));
-                    } while (map[newPortalX, newPortalY] != '.');
+                        newGateX = rnd.Next(3, dungeon.GetLength(0) - 3);
+                        newGateY = rnd.Next(3, dungeon.GetLength(1) - 3);
+                    } while (dungeon[newGateX, newGateY] != '.');
 
-                    map[newPortalX, newPortalY] = '0';
+                    dungeon[newGateX, newGateY] = '0';
+
+                    Console.Beep(500, 100);
                 }
 
-                // Если герой наступил на кузницу, создаем новую кузницу в другом месте
-                if (map[heroX, heroY] == (char)19)
+                // расположение лечения
+                if (dungeon[seekerX, seekerY] == (char)19)
                 {
-                    map[heroX, heroY] = '.';
+                    dungeon[seekerX, seekerY] = '.';
 
                     if (Map.levelWorld > 1)
                     {
                         Random rnd = new Random();
-                        int newForgeX, newForgeY;
+                        int newWorkshopX, newWorkshopY;
                         do
                         {
-                            newForgeX = rnd.Next(0, map.GetLength(0));
-                            newForgeY = rnd.Next(0, map.GetLength(1));
-                        } while (map[newForgeX, newForgeY] != '.');
+                            newWorkshopX = rnd.Next(4, dungeon.GetLength(0) - 4);
+                            newWorkshopY = rnd.Next(4, dungeon.GetLength(1) - 4);
+                        } while (dungeon[newWorkshopX, newWorkshopY] != '.');
 
-                        map[newForgeX, newForgeY] = (char)19;
+                        dungeon[newWorkshopX, newWorkshopY] = (char)19;
+
+                        Console.Beep(300, 100);
+                    }
+                }
+
+                if (Map.levelWorld > 2 && new Random().Next(100) < 5)
+                {
+                    int hiddenX = new Random().Next(5, 20);
+                    int hiddenY = new Random().Next(5, 20);
+                    if (dungeon[hiddenX, hiddenY] == '.')
+                    {
+                        dungeon[hiddenX, hiddenY] = (char)3; // Сердце
                     }
                 }
             }
 
             Console.Clear();
-            Console.WriteLine("Игра окончена! Ваш герой погиб.");
+            Console.ForegroundColor = ConsoleColor.DarkRed;
+
+            Console.ResetColor();
+            Console.WriteLine($" {hero.NamePerson} ");
+            Console.WriteLine($"Достигнут уровень: {Map.levelWorld}");
+            Console.WriteLine($"Собрано монет: {hero.coin}");
+            Console.WriteLine("\nНажмите любую клавишу...");
             Console.ReadKey();
         }
     }
