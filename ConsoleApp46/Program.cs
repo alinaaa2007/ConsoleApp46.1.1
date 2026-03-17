@@ -8,12 +8,21 @@ namespace ConsoleApp46
         {
             Console.CursorVisible = false;
 
-            Console.Write("Введите свой никнейм: ");
+            Console.Write("Введите имя героя: ");
             string heroName = Console.ReadLine();
             Person hero = new Person(100, heroName);
 
             char[,] map = new char[25, 25];
             Map.Array(map);
+
+            // Добавляем портал на карту
+            map[12, 12] = '0';
+
+            // Добавляем кузницу на карту если уровень мира > 1
+            if (Map.levelWorld > 1)
+            {
+                map[8, 8] = (char)19;
+            }
 
             while (hero.HP > 0)
             {
@@ -57,6 +66,45 @@ namespace ConsoleApp46
                             Map.RightArray(map);
                         }
                         break;
+                }
+
+                // После перемещения проверяем и обновляем портал и кузницу
+                int heroX = (map.GetLength(0) - 1) / 2;
+                int heroY = (map.GetLength(1) - 1) / 2;
+
+                // Если герой наступил на портал, создаем новый портал в другом месте
+                if (map[heroX, heroY] == '0')
+                {
+                    map[heroX, heroY] = '.';
+
+                    Random rnd = new Random();
+                    int newPortalX, newPortalY;
+                    do
+                    {
+                        newPortalX = rnd.Next(0, map.GetLength(0));
+                        newPortalY = rnd.Next(0, map.GetLength(1));
+                    } while (map[newPortalX, newPortalY] != '.');
+
+                    map[newPortalX, newPortalY] = '0';
+                }
+
+                // Если герой наступил на кузницу, создаем новую кузницу в другом месте
+                if (map[heroX, heroY] == (char)19)
+                {
+                    map[heroX, heroY] = '.';
+
+                    if (Map.levelWorld > 1)
+                    {
+                        Random rnd = new Random();
+                        int newForgeX, newForgeY;
+                        do
+                        {
+                            newForgeX = rnd.Next(0, map.GetLength(0));
+                            newForgeY = rnd.Next(0, map.GetLength(1));
+                        } while (map[newForgeX, newForgeY] != '.');
+
+                        map[newForgeX, newForgeY] = (char)19;
+                    }
                 }
             }
 
